@@ -1,0 +1,9 @@
+{
+  "open": {},
+  "last_run": "2026-12-04T19:22:36",
+  "errors": [
+    "ICN-IAD 2026-12: search returned HTTP 403"
+  ],
+  "last_failure_alert": "2026-12-04T19:22:36.043659",
+  "site_as_of": "Seat availability is as of Dec 04, 2026, 01:30 (Korea Standard Time) and is not updated in real time."
+}
