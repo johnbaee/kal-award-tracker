@@ -1,7 +1,7 @@
 {
   "watches": [
     {
-      "name": "ICN-IAD Dec 10-20",
+      "name": "ICN-IAD Dec 10-20 Prestige",
       "from": "ICN",
       "to": "IAD",
       "dates_spec": "2026-12-10..2026-12-20",
@@ -18,7 +18,9 @@
         "20261219",
         "20261220"
       ],
-      "cabins": [],
+      "cabins": [
+        "prestige"
+      ],
       "flights": [],
       "active": true
     }
