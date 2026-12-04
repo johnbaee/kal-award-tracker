@@ -1,13 +1,12 @@
 name: Daily award scan
 
+# DISABLED 2026-12-04: Korean Air's bot protection returns HTTP 403 to the
+# seat-search API from GitHub-hosted runners. Scans run on the local PC instead.
+# Manual runs are still possible from the Actions tab.
 on:
-  schedule:
-    # Korean Air refreshes award data ~01:30 KST (16:30 UTC). Scan an hour later.
-    - cron: "30 17 * * *"
   workflow_dispatch: {}
-  push:
-    branches: [main]
-    paths: ["config.json", "tracker.py", ".github/workflows/scan.yml"]
+  # schedule:
+  #   - cron: "30 17 * * *"   # ~1h after Korean Air's 01:30 KST refresh
 
 permissions:
   contents: write
