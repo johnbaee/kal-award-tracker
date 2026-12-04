@@ -5,6 +5,9 @@ on:
     # Korean Air refreshes award data ~01:30 KST (16:30 UTC). Scan an hour later.
     - cron: "30 17 * * *"
   workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["config.json", "tracker.py", ".github/workflows/scan.yml"]
 
 permissions:
   contents: write
