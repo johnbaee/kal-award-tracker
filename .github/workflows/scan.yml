@@ -1,0 +1,49 @@
+name: Daily award scan
+
+on:
+  schedule:
+    # Korean Air refreshes award data ~01:30 KST (16:30 UTC). Scan an hour later.
+    - cron: "30 17 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          python -m playwright install-deps chromium
+          sudo apt-get install -y xvfb
+
+      - name: Scan
+        env:
+          KAL_BROWSER_CHANNEL: chrome          # Google Chrome is preinstalled on the runner
+          KAL_NTFY_TOPIC: ${{ secrets.KAL_NTFY_TOPIC }}
+          KAL_TRACKER_SMTP_PASSWORD: ${{ secrets.KAL_TRACKER_SMTP_PASSWORD }}
+          KAL_EMAIL_FROM: ${{ secrets.KAL_EMAIL_FROM }}
+          KAL_EMAIL_TO: ${{ secrets.KAL_EMAIL_TO }}
+        run: xvfb-run --auto-servernum python tracker.py check
+
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "kal-tracker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A state.json report.html tracker.log 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "scan $(date -u +%F)"
+          git push

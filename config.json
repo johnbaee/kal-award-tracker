@@ -1,0 +1,21 @@
+{
+  "watches": [],
+  "alerts": {
+    "windows_toast": true,
+    "ntfy_topic": "",
+    "email": {
+      "enabled": false,
+      "smtp_host": "smtp.gmail.com",
+      "smtp_port": 587,
+      "from": "",
+      "to": "",
+      "password_env": "KAL_TRACKER_SMTP_PASSWORD"
+    },
+    "notify_on_close": false
+  },
+  "browser": {
+    "channel": "msedge",
+    "offscreen": true,
+    "pause_between_searches_sec": 4
+  }
+}
