@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Award Alerts</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --ink: #14181f; --muted: #667085; --line: #e4e7ec;
+    --accent: #0b3a75; --accent-ink: #ffffff; --accent-soft: #e8eef7;
+    --ok: #0f7b4a; --ok-soft: #e6f4ed; --warn: #a15c00; --warn-soft: #fdf1e1; --bad: #b42318; --bad-soft: #fdecea;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --panel: #171b21; --ink: #e8eaed; --muted: #98a2b3; --line: #2a3039;
+      --accent: #7fb0ff; --accent-ink: #0b1220; --accent-soft: #1b2635;
+      --ok: #5fd39a; --ok-soft: #13291f; --warn: #f0b458; --warn-soft: #2b2114; --bad: #ff8a80; --bad-soft: #2d1817;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+  .status { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .status .k { color: var(--muted); font-size: 12px; }
+  .status .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+           padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.ghost { border-color: transparent; color: var(--muted); padding: 5px 8px; }
+  button.ghost:hover { color: var(--ink); background: var(--bg); }
+  button.danger:hover { color: var(--bad); }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .watch { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; background: var(--panel); }
+  .watch.paused { opacity: .6; }
+  .watch-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .route { font-size: 17px; font-weight: 700; letter-spacing: .02em; }
+  .route .arrow { color: var(--muted); font-weight: 400; margin: 0 6px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); }
+  .badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.none { background: var(--bg); color: var(--muted); }
+  .badge.paused { background: var(--warn-soft); color: var(--warn); }
+  .seats { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .seat { display: grid; grid-template-columns: 150px 70px 60px 1fr; gap: 8px; font-size: 13px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .seat .c { color: var(--ok); font-weight: 600; }
+  .actions { display: flex; gap: 2px; }
+  .empty { color: var(--muted); text-align: center; padding: 22px 0; }
+
+  form .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], input[type=date] { width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+           border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  input.code { text-transform: uppercase; font-weight: 600; letter-spacing: .05em; }
+  .span2 { grid-column: span 2; } .span3 { grid-column: span 3; } .span4 { grid-column: span 4; }
+  .span6 { grid-column: span 6; } .span12 { grid-column: span 12; }
+  @media (max-width: 720px) { .span2, .span3, .span4, .span6 { grid-column: span 6; } .seat { grid-template-columns: 1fr 1fr; } }
+  .checks { display: flex; gap: 14px; flex-wrap: wrap; padding-top: 6px; }
+  .checks label { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; margin: 0; cursor: pointer; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .formbar { display: flex; gap: 8px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .err { color: var(--bad); font-size: 13px; }
+  .toggle-link { font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+
+  details summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  details[open] summary { margin-bottom: 12px; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 12px;
+        max-height: 260px; overflow: auto; white-space: pre-wrap; margin: 0; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+           padding: 9px 16px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent;
+          border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .errors { background: var(--bad-soft); color: var(--bad); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Korean Air award alerts</h1>
+      <div class="sub" id="asof">Loading…</div>
+    </div>
+    <button class="primary" id="scanBtn">Scan now</button>
+  </header>
+
+  <section class="panel status" id="status"></section>
+
+  <section class="panel">
+    <h2 id="formTitle">Add an alert</h2>
+    <form id="form" autocomplete="off">
+      <div class="grid">
+        <div class="span2"><label for="f-from">From</label><input id="f-from" class="code" type="text" maxlength="3" placeholder="ICN" required></div>
+        <div class="span2"><label for="f-to">To</label><input id="f-to" class="code" type="text" maxlength="3" placeholder="IAD" required></div>
+        <div class="span4" id="rangeBox">
+          <div style="display:flex; gap:8px">
+            <div style="flex:1"><label for="f-start">First date</label><input id="f-start" type="date"></div>
+            <div style="flex:1"><label for="f-end">Last date</label><input id="f-end" type="date"></div>
+          </div>
+          <button type="button" class="toggle-link" id="toSpecific">Use specific dates instead</button>
+        </div>
+        <div class="span4" id="specBox" hidden>
+          <label for="f-spec">Dates</label><input id="f-spec" type="text" placeholder="2027-02-03, 2027-02-07..2027-02-09">
+          <button type="button" class="toggle-link" id="toRange">Use a date range instead</button>
+        </div>
+        <div class="span4"><label for="f-flights">Flights (optional)</label><input id="f-flights" type="text" placeholder="Any, or e.g. KE093 KE095"></div>
+        <div class="span6">
+          <label>Cabins</label>
+          <div class="checks" id="cabins"></div>
+          <div class="hint">Leave all unticked to watch every cabin.</div>
+        </div>
+        <div class="span6"><label for="f-name">Name (optional)</label><input id="f-name" type="text" placeholder="e.g. Seollal trip home"></div>
+      </div>
+      <div class="formbar">
+        <button class="primary" type="submit" id="saveBtn">Add alert</button>
+        <button type="button" id="cancelBtn" hidden>Cancel</button>
+        <span class="err" id="formErr" role="alert"></span>
+      </div>
+    </form>
+  </section>
+
+  <section>
+    <h2 style="margin:22px 0 10px">Your alerts</h2>
+    <div id="watches"></div>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
+    <details>
+      <summary>Notification settings</summary>
+      <div class="grid" style="display:grid; grid-template-columns:repeat(12,1fr); gap:12px">
+        <div class="span6">
+          <label for="s-ntfy">ntfy topic (phone push)</label>
+          <input id="s-ntfy" type="text" placeholder="kal-awards-…">
+          <div class="hint">Install the ntfy app and subscribe to this exact topic. Keep it private.</div>
+        </div>
+        <div class="span6">
+          <label>Options</label>
+          <div class="checks">
+            <label><input type="checkbox" id="s-toast"> Windows notifications</label>
+            <label><input type="checkbox" id="s-close"> Also alert when seats disappear</label>
+          </div>
+        </div>
+      </div>
+      <div class="formbar">
+        <button class="primary" id="saveSettings">Save settings</button>
+        <button id="testAlert">Send test alert</button>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Activity log</summary>
+      <pre id="log"></pre>
+    </details>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let S = null, editing = null, polling = null;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600); }
+function fmtTime(iso) { if (!iso) return "Never"; const d = new Date(iso); return d.toLocaleString(undefined, {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); }
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
+  return j;
+}
+
+async function load() { render(await api("GET", "/api/state")); }
+
+function render(s) {
+  S = s;
+  $("#asof").textContent = s.site_as_of ? s.site_as_of.replace(" and is not updated in real time.", "") : "Korean Air updates award data once a day (~01:30 KST).";
+  const nOpen = s.watches.reduce((a, w) => a + (w.active !== false ? w.open.length : 0), 0);
+  $("#status").innerHTML = `
+    <div><div class="k">Last scan</div><div class="v">${esc(fmtTime(s.last_run))}</div></div>
+    <div><div class="k">Next automatic scan</div><div class="v">${esc(s.schedule || "Not scheduled")}</div></div>
+    <div><div class="k">Active alerts</div><div class="v">${s.watches.filter(w => w.active !== false).length}</div></div>
+    <div><div class="k">Open seats matching</div><div class="v" style="color:${nOpen ? "var(--ok)" : "inherit"}">${nOpen}</div></div>
+    ${s.errors && s.errors.length ? `<div class="errors" style="grid-column:1/-1">Last scan had errors: ${s.errors.map(esc).join("; ")}</div>` : ""}`;
+
+  // cabin checkboxes (built once)
+  if (!$("#cabins").children.length) {
+    const order = ["economy", "prestige", "first", "upgrade"];
+    $("#cabins").innerHTML = order.filter(k => s.cabins[k]).map(k =>
+      `<label><input type="checkbox" value="${k}"> ${esc(s.cabins[k].replace(" bonus", ""))}</label>`).join("");
+  }
+
+  $("#watches").innerHTML = s.watches.length ? s.watches.map(w => {
+    const paused = w.active === false;
+    const badge = paused ? `<span class="badge paused">Paused</span>`
+      : w.open.length ? `<span class="badge ok">${w.open.length} open</span>` : `<span class="badge none">Nothing open</span>`;
+    const cab = (w.cabins.length ? w.cabins : ["any cabin"]).map(c => `<span class="chip">${esc(s.cabins[c] ? s.cabins[c].replace(" bonus","") : c)}</span>`).join("");
+    const fl = w.flights.length ? w.flights.map(f => `<span class="chip">${esc(f)}</span>`).join("") : "";
+    const seats = !paused && w.open.length ? `<div class="seats">${w.open.map(o =>
+      `<div class="seat"><span>${esc(o.date_label)}</span><span>${esc(o.flight)}</span><span>${esc(o.time)}</span><span class="c">${esc(o.cabin)}</span></div>`).join("")}</div>` : "";
+    return `<div class="watch ${paused ? "paused" : ""}">
+      <div class="watch-top">
+        <div>
+          <div class="route">${esc(w.from)}<span class="arrow">→</span>${esc(w.to)} &nbsp;${badge}</div>
+          <div class="meta">${esc(w.name)} · ${esc(w.first)}${w.dates.length > 1 ? " – " + esc(w.last) : ""} (${w.dates.length} day${w.dates.length === 1 ? "" : "s"})</div>
+        </div>
+        <div class="actions">
+          <button class="ghost" data-act="edit" data-i="${w.index}">Edit</button>
+          <button class="ghost" data-act="toggle" data-i="${w.index}">${paused ? "Resume" : "Pause"}</button>
+          <button class="ghost danger" data-act="delete" data-i="${w.index}">Delete</button>
+        </div>
+      </div>
+      <div class="chips">${cab}${fl}</div>
+      ${seats}
+    </div>`;
+  }).join("") : `<div class="panel empty">No alerts yet. Add one above.</div>`;
+
+  if (document.activeElement !== $("#s-ntfy")) $("#s-ntfy").value = s.alerts.ntfy_topic || "";
+  $("#s-toast").checked = s.alerts.windows_toast !== false;
+  $("#s-close").checked = !!s.alerts.notify_on_close;
+  $("#log").textContent = (s.log || []).join("\n") || "No activity yet.";
+
+  const btn = $("#scanBtn");
+  if (s.scan.running) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Scanning…`; if (!polling) polling = setInterval(load, 3000); }
+  else {
+    btn.disabled = false; btn.textContent = "Scan now";
+    if (polling) { clearInterval(polling); polling = null; toast(s.scan.code === 0 ? "Scan finished" : "Scan finished with errors"); }
+  }
+}
+
+// ---- form
+function useSpecific(on) { $("#rangeBox").hidden = on; $("#specBox").hidden = !on; }
+$("#toSpecific").onclick = () => { const a = $("#f-start").value, b = $("#f-end").value; if (a) $("#f-spec").value = b && b !== a ? `${a}..${b}` : a; useSpecific(true); };
+$("#toRange").onclick = () => useSpecific(false);
+$("#f-start").addEventListener("change", () => { if (!$("#f-end").value || $("#f-end").value < $("#f-start").value) $("#f-end").value = $("#f-start").value; });
+
+function resetForm() {
+  editing = null; $("#form").reset(); useSpecific(false);
+  $("#formTitle").textContent = "Add an alert"; $("#saveBtn").textContent = "Add alert";
+  $("#cancelBtn").hidden = true; $("#formErr").textContent = "";
+}
+$("#cancelBtn").onclick = resetForm;
+
+function startEdit(i) {
+  const w = S.watches[i]; editing = i;
+  $("#f-from").value = w.from; $("#f-to").value = w.to; $("#f-name").value = w.name;
+  $("#f-flights").value = w.flights.join(" ");
+  const m = /^(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?$/.exec(w.dates_spec.trim());
+  if (m) { $("#f-start").value = m[1]; $("#f-end").value = m[2] || m[1]; useSpecific(false); }
+  else { $("#f-spec").value = w.dates_spec; useSpecific(true); }
+  document.querySelectorAll("#cabins input").forEach(c => c.checked = w.cabins.includes(c.value));
+  $("#formTitle").textContent = `Edit alert: ${w.from} → ${w.to}`; $("#saveBtn").textContent = "Save changes";
+  $("#cancelBtn").hidden = false; $("#formErr").textContent = "";
+  $("#form").scrollIntoView({behavior: "smooth", block: "center"}); $("#f-from").focus();
+}
+
+$("#form").onsubmit = async (e) => {
+  e.preventDefault(); $("#formErr").textContent = "";
+  let spec;
+  if ($("#specBox").hidden) {
+    const a = $("#f-start").value, b = $("#f-end").value || a;
+    if (!a) { $("#formErr").textContent = "Pick a first date."; return; }
+    spec = a === b ? a : `${a}..${b}`;
+  } else spec = $("#f-spec").value;
+  const body = {
+    from: $("#f-from").value, to: $("#f-to").value, dates_spec: spec, flights: $("#f-flights").value,
+    name: $("#f-name").value, cabins: [...document.querySelectorAll("#cabins input:checked")].map(c => c.value),
+  };
+  try {
+    const wasEditing = editing !== null;
+    render(await api("POST", wasEditing ? `/api/watches/${editing}` : "/api/watches", body));
+    resetForm(); toast(wasEditing ? "Alert updated" : "Alert added. It will be checked on the next scan.");
+  } catch (err) { $("#formErr").textContent = err.message; }
+};
+
+$("#watches").onclick = async (e) => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const i = +b.dataset.i, w = S.watches[i];
+  try {
+    if (b.dataset.act === "edit") return startEdit(i);
+    if (b.dataset.act === "toggle") { render(await api("POST", `/api/watches/${i}/toggle`)); toast(w.active === false ? "Resumed" : "Paused"); }
+    if (b.dataset.act === "delete") {
+      if (!confirm(`Delete the ${w.from} → ${w.to} alert (${w.name})?`)) return;
+      render(await api("DELETE", `/api/watches/${i}`)); if (editing === i) resetForm(); toast("Alert deleted");
+    }
+  } catch (err) { toast(err.message); }
+};
+
+$("#scanBtn").onclick = async () => {
+  try { await api("POST", "/api/scan"); toast("Scan started. A browser window opens off-screen for about 15 seconds per route."); await load(); }
+  catch (err) { toast(err.message); }
+};
+$("#saveSettings").onclick = async () => {
+  try { render(await api("POST", "/api/settings", { ntfy_topic: $("#s-ntfy").value, windows_toast: $("#s-toast").checked, notify_on_close: $("#s-close").checked })); toast("Settings saved"); }
+  catch (err) { toast(err.message); }
+};
+$("#testAlert").onclick = async () => {
+  try { await api("POST", "/api/test-alert"); toast("Test alert sent"); } catch (err) { toast(err.message); }
+};
+
+load().catch(err => { $("#asof").textContent = "Couldn't reach the tracker app: " + err.message; });
+</script>
+</body>
+</html>
